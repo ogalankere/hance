@@ -6,7 +6,7 @@ Your client hub: requests, calendar, inbox, files, onboarding, team and Stripe b
 
 **Stack:** Next.js 15 (App Router) · Supabase (Postgres, auth, private file storage) · Stripe (hosted checkout, billing portal, webhooks) · Vercel.
 
-## What is verified, and what isn't 
+## What is verified, and what isn't
 
 | Part | Status |
 |---|---|
