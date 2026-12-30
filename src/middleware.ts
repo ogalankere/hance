@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // Public marketing pages (static HTML in /public/site, served by rewrites in next.config.mjs).
 // They load their own scripts from this site, so they get a simpler CSP than the app pages.
-const MARKETING = /^\/(?:waitlist|hub|privacy|terms)?$/;
+const MARKETING = /^\/(?:waitlist|hub|privacy|terms|config\.js)?$/;
 const MARKETING_CSP = [
   `default-src 'self'`,
   `script-src 'self'`,
@@ -21,6 +21,22 @@ const MARKETING_CSP = [
 const PUBLIC = [/^\/login$/, /^\/auth\//, /^\/invite\//, /^\/api\/stripe\/webhook$/, /^\/config\.js$/];
 
 export async function middleware(req: NextRequest) {
+  try {
+    return await run(req);
+  } catch (e) {
+    // Never show a bare 500: say what is wrong so it can be fixed (no secrets are printed).
+    const missing = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'].filter((k) => !process.env[k]);
+    console.error('middleware failed', missing.length ? 'missing env: ' + missing.join(', ') : String(e));
+    return new NextResponse(
+      missing.length
+        ? 'Setup incomplete: missing environment variable(s): ' + missing.join(', ') + '. Add them in Vercel, then redeploy.'
+        : 'Temporary error. Please try again.',
+      { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } }
+    );
+  }
+}
+
+async function run(req: NextRequest) {
   // Marketing pages need no session check at all.
   if (MARKETING.test(req.nextUrl.pathname)) {
     const r = NextResponse.next();
